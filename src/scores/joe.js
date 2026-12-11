@@ -31,12 +31,13 @@ let watched = { name: '' }
 /** See what joe has of the piece watched, and go on seeing. */
 async function glance() {
   const mine = watched
+  let next = WATCHED
   if (!document.hidden) {
     try {
       // What has not changed comes from the browser's own copy, by its ETag.
       const answer = await fetch(`${AT}/${mine.name}/so-far`)
       if (mine !== watched) return
-      if (answer.ok) {
+      if (answer.status === 200) {
         const tag = answer.headers.get('ETag')
         if (!tag || tag !== mine.tag) {
           const said = await answer.json()
@@ -45,16 +46,24 @@ async function glance() {
           joe.soFar = { ...said, name: mine.name }
           m.redraw()
         }
-      } else if (mine.had || answer.status === 404) {
-        // joe has stopped saying, or is not listening: see what came of it.
+      } else if (answer.status === 404) {
+        // joe is not listening to it, or is a joe that does not say what it
+        // has: the list says what came of it, and no more is asked.
+        joe.look()
+        return
+      } else if (answer.status !== 204) {
+        next = POLLED
+      } else if (mine.had) {
+        // joe has stopped saying: it is nearly over.
         mine.had = false
         joe.look()
       }
     } catch {
       // joe.look says when joe is not answering.
+      next = POLLED
     }
   }
-  if (mine === watched) mine.timer = setTimeout(glance, WATCHED)
+  if (mine === watched) mine.timer = setTimeout(glance, next)
 }
 
 export const joe = {
