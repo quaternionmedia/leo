@@ -57,15 +57,24 @@ npm run build
 The page at `/scores/` puts a recording beside a transcription of it, to hear and to
 read: the two sounds swap in mid-bar, and their sheet music turns as they play.
 
-It shows a folder of music, named by `LEO_COMPARE` when Leo is started. One that
-[joe](https://github.com/quaternionmedia/joe) made, with its `python -m evaluation.show`:
+The transcriptions are [joe](https://github.com/quaternionmedia/joe)'s. Start joe on the
+same machine, with its library on and this page let in:
 
 ```sh
-LEO_COMPARE=../joe/Data/Baseline npm run dev
+JOE_ALLOWED_ORIGINS=http://localhost:1234 uv run joe backend --allow library
 ```
 
-then http://localhost:1234/scores/. In PowerShell, set it first with
-`$env:LEO_COMPARE = '../joe/Data/Baseline'`.
+In PowerShell, set it first with `$env:JOE_ALLOWED_ORIGINS = 'http://localhost:1234'`. Then
+`npm run dev` here, and open http://localhost:1234/scores/. `LEO_JOE` says where joe is, when
+that is not http://127.0.0.1:8000.
+
+Everything else is done on the page. **Add** takes recordings, dropped or chosen, and their
+scores in MusicXML or MIDI: a score goes with the recording named as it is. joe listens to
+each, which takes about a minute, and the page shows it as it is done. A piece with no score
+can be heard and read, but not marked. Each piece says how it is listened to -- who plays it,
+and how much of it -- and can be listened to again, given another score, or removed.
+
+Only this machine is let through to joe, which asks no one who they are.
 
 `x` swaps the two sounds, the space bar plays and stops, and the arrow keys turn the page.
 

@@ -1,5 +1,7 @@
 /** Each piece of a set beside a transcription of it: to hear, and to read. */
 import m from 'mithril'
+import { Choice, joe, Silent } from './joe'
+import { barAt, barsWith } from './music.mjs'
 import { Sheet } from './Sheet'
 import { sound } from './sound'
 import { feedback, VERDICTS } from './feedback'
@@ -7,9 +9,8 @@ import { shelf } from './shelf'
 import { Edition, out } from './Edition'
 import { Line, Page } from './Page'
 
-/** Where the set is served from: see LEO_COMPARE in vite.config.js. */
-const SET = new URL('../compared/', location.href.split('#')[0]).href
 const SIZES = {
+  added: 'Added',
   solo: 'Solo',
   'small ensemble': 'Small ensembles',
   'medium ensemble': 'Medium ensembles',
@@ -17,9 +18,11 @@ const SIZES = {
 }
 const SECONDS_SHOWN = 8 // of music on a sheet, when no one has said otherwise
 
-let pieces = null
-let problem = ''
 let piece = null
+/** Which piece is open, and which run of it. */
+let opened = ''
+/** Its bars: the score's, or joe's where there is no score. */
+let bars = []
 /** The first bar on show, how many are, and whether they turn as the music plays. */
 let first = 0
 let count = 4
@@ -28,54 +31,48 @@ let copied = false
 /** Whether the score is a printed edition. */
 let printed = false
 
-async function load() {
-  if (pieces) return
-  try {
-    const answer = await fetch(`${SET}baseline.json`)
-    if (!answer.ok) throw new Error('There is no set to compare.')
-    pieces = (await answer.json()).pieces
-  } catch {
-    pieces = []
-    problem = 'There is no set to compare here.'
-  }
-  m.redraw()
-}
-
 function open(name) {
-  const next = pieces.find(one => one.name === name) || pieces[0]
-  if (!next || next === piece) return
-  piece = next
+  piece = joe.pieces.find(one => one.name === name) || joe.pieces[0]
+  bars = piece.bars || piece.joe?.bars || []
+  const now = `${piece.name} ${joe.runs[piece.name] || 0} ${bars.length}`
+  if (now === opened) return
+  opened = now
+  error = ''
+  removing = false
+  asked = { players: piece.players, seconds: piece.seconds }
   first = 0
-  const lasts = piece.bars.at(-1).second / Math.max(1, piece.bars.length - 1)
+  sound.load(
+    bars.length
+      ? {
+          recording: joe.url(piece, piece.recording),
+          joe: joe.url(piece, piece.joe.audio),
+        }
+      : {},
+  )
+  if (!bars.length) return
+  const lasts = bars.at(-1).second / Math.max(1, bars.length - 1)
   count = Math.min(8, Math.max(2, Math.round(SECONDS_SHOWN / (lasts || 2))))
-  sound.load({
-    recording: SET + piece.recording,
-    joe: SET + piece.joe.audio,
-  })
 }
 
 /** The bar the music has got to. */
-const barNow = () =>
-  Math.max(
-    0,
-    piece.bars.findLastIndex(bar => bar.second <= sound.at + 0.05),
-  )
+const barNow = () => barAt(bars, sound.at)
 
 const turnTo = bar =>
-  (first = Math.min(Math.max(0, bar), Math.max(0, piece.bars.length - 1)))
+  (first = Math.min(Math.max(0, bar), Math.max(0, bars.length - 1)))
 
 /** Go to a bar: show it, and play on from it. */
 function goTo(bar) {
   turnTo(Math.floor(bar / count) * count)
-  sound.seek(Math.max(0, piece.bars[bar].second))
+  sound.seek(Math.max(0, bars[bar].second))
 }
 
 function turn(by) {
-  goTo(Math.min(piece.bars.length - 1, Math.max(0, first + by * count)))
+  goTo(Math.min(bars.length - 1, Math.max(0, first + by * count)))
 }
 
 function onkey(event) {
-  if (!piece || /^(input|textarea|select)$/i.test(event.target.tagName)) return
+  if (!bars.length || /^(input|textarea|select)$/i.test(event.target.tagName))
+    return
   if (event.ctrlKey || event.metaKey || event.altKey) return
   const other = sound.which === 'joe' ? 'recording' : 'joe'
   const does = {
@@ -95,10 +92,21 @@ const percent = share => `${Math.round(share * 100)}%`
 const clock = seconds =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
+const STATES = { waiting: 'Waiting its turn', running: 'joe is listening…' }
+
+/** What is to be said of a piece, under its title. */
+const under = one =>
+  STATES[one.state] ||
+  (one.problem
+    ? 'could not be listened to'
+    : one.joe
+      ? feedback.of(one.name).verdict
+      : 'not listened to yet')
+
 const Pieces = {
   view: () =>
     Object.entries(SIZES).map(([size, label]) => {
-      const these = pieces.filter(one => one.size === size)
+      const these = joe.pieces.filter(one => one.size === size)
       return (
         these.length > 0 &&
         m('section', [
@@ -108,8 +116,8 @@ const Pieces = {
               href: `/compare/${one.name}`,
               on: one === piece,
               title: one.title,
-              under: feedback.of(one.name).verdict,
-              score: Math.round(one.notes.f1 * 100),
+              under: under(one),
+              score: one.notes && Math.round(one.notes.f1 * 100),
               hint: 'How right its notes are, of 100',
             }),
           ),
@@ -159,10 +167,11 @@ const Bars = {
   view: () =>
     m(
       '.bars',
-      { 'aria-label': 'Bars, the fuller the better' },
-      piece.bars.map((bar, place) => {
+      { 'aria-label': piece.bars ? 'Bars, the fuller the better' : 'Bars' },
+      bars.map((bar, place) => {
         const all = bar.due + bar.found
         const share = all ? (2 * bar.right) / all : 1
+        const judged = bar.due !== undefined
         return m(
           'button.bars__one',
           {
@@ -171,11 +180,15 @@ const Bars = {
               place >= first && place < first + count ? 'shown' : '',
               place === barNow() ? 'now' : '',
             ].join(' '),
-            title: `Bar ${bar.number}: joe has ${bar.right} of its ${bar.due} notes, and ${bar.found - bar.right} that are not in it`,
-            'aria-label': `Bar ${bar.number}, ${percent(share)} right`,
+            title: judged
+              ? `Bar ${bar.number}: joe has ${bar.right} of its ${bar.due} notes, and ${bar.found - bar.right} that are not in it`
+              : `Bar ${bar.number}`,
+            'aria-label': judged
+              ? `Bar ${bar.number}, ${percent(share)} right`
+              : `Bar ${bar.number}`,
             onclick: () => goTo(place),
           },
-          m('span', { style: { height: percent(share) } }),
+          m('span', { style: { height: judged ? percent(share) : '20%' } }),
         )
       }),
     ),
@@ -183,8 +196,8 @@ const Bars = {
 
 const Turning = {
   view: () => {
-    const last = Math.min(first + count, piece.bars.length) - 1
-    const shown = [piece.bars[first].number, piece.bars[last].number]
+    const last = Math.min(first + count, bars.length) - 1
+    const shown = [bars[first].number, bars[last].number]
     return m('.turning', [
       m(
         'button',
@@ -202,7 +215,7 @@ const Turning = {
       m(
         'button',
         {
-          disabled: last === piece.bars.length - 1,
+          disabled: last === bars.length - 1,
           onclick: () => turn(1),
           'aria-label': 'Later bars',
         },
@@ -231,12 +244,13 @@ const Turning = {
         }),
         ' turn as it plays',
       ]),
-      m('span.legend', [
-        m('i.legend__right'),
-        'joe has it',
-        m('i.legend__wrong'),
-        'missed, or not in the score',
-      ]),
+      piece.score &&
+        m('span.legend', [
+          m('i.legend__right'),
+          'joe has it',
+          m('i.legend__wrong'),
+          'missed, or not in the score',
+        ]),
     ])
   },
 }
@@ -274,9 +288,9 @@ const Feedback = {
       m(
         'button.feedback__copy',
         {
-          disabled: !feedback.text(pieces),
+          disabled: !feedback.text(joe.pieces),
           onclick: async () => {
-            await navigator.clipboard.writeText(feedback.text(pieces))
+            await navigator.clipboard.writeText(feedback.text(joe.pieces))
             copied = true
             m.redraw()
             setTimeout(() => ((copied = false), m.redraw()), 2000)
@@ -316,42 +330,139 @@ const Score = {
     ]),
 }
 
-const Piece = {
+/** What joe is to be told, the next time it listens to this piece. */
+let asked = { players: '', seconds: 60 }
+/** Whether it is to be removed, when that is said again. */
+let removing = false
+let error = ''
+
+/** Ask joe for something, and say what went wrong if anything did. */
+async function have(does) {
+  error = ''
+  try {
+    await does()
+  } catch (problem) {
+    error = problem.message
+  }
+  m.redraw()
+}
+
+/** Listening again to a piece that was added, or doing without it. */
+const Again = {
+  view: () =>
+    m('fieldset.again', { disabled: !!piece.state }, [
+      m(Choice, {
+        label: 'Played by',
+        of: joe.players,
+        value: asked.players,
+        on: players => (asked.players = players),
+      }),
+      m(Choice, {
+        label: 'Listen to',
+        of: joe.lengths,
+        value: asked.seconds,
+        on: seconds => (asked.seconds = seconds),
+      }),
+      m(
+        'button',
+        { onclick: () => have(() => joe.run(piece.name, asked)) },
+        'Listen again',
+      ),
+      !piece.state &&
+        m('label.file', [
+          piece.score ? 'Another score' : 'Add its score',
+          m('input[type=file]', {
+            accept: joe.scores.join(),
+            onchange: event => {
+              const score = event.target.files[0]
+              event.target.value = ''
+              if (score)
+                have(async () => {
+                  await joe.give(piece.name, score)
+                  await joe.run(piece.name, asked)
+                })
+            },
+          }),
+        ]),
+      m(
+        'button.again__remove',
+        {
+          onclick: () => {
+            if (removing)
+              have(async () => {
+                await joe.remove(piece.name)
+                m.route.set('/compare')
+              })
+            removing = !removing
+          },
+        },
+        removing ? 'Remove it for good' : 'Remove',
+      ),
+    ]),
+}
+
+/** How right joe is, or how it is getting on. */
+const Said = {
   view: () => {
-    const last = Math.min(first + count, piece.bars.length) - 1
-    const now = barNow()
-    const sheet = {
-      bars: [first, last],
-      scale: piece.size === 'large ensemble' ? 30 : 40,
-      now,
-    }
-    const { f1, precision, recall } = piece.notes
-    return [
-      m('header', [
-        m('h1', piece.title),
+    const { state, problem, notes, alike } = piece
+    const said = []
+    if (state) said.push(m('p[role=status]', STATES[state]))
+    else if (problem) said.push(m('p.problem[role=alert]', problem))
+    if (error) said.push(m('p.problem[role=alert]', error))
+    if (notes)
+      said.push(
         m('p', [
-          `joe finds ${percent(recall)} of the notes, and ${percent(precision)} of what it writes is right: `,
+          `joe finds ${percent(notes.recall)} of the notes, and ${percent(notes.precision)} of what it writes is right: `,
           m(
             'strong',
             { title: 'Their harmonic mean, F1' },
-            `${Math.round(f1 * 100)} of 100`,
+            `${Math.round(notes.f1 * 100)} of 100`,
           ),
           '.',
         ]),
-      ]),
+      )
+    if (alike === false)
+      said.push(
+        m(
+          'p.problem',
+          'The score does not look to be of this recording, so what is right and wrong means little.',
+        ),
+      )
+    return said
+  },
+}
+
+const Piece = {
+  view: () => {
+    const head = m('header', [
+      m('h1', piece.title),
+      m(Said),
+      piece.size === 'added' && m(Again),
+    ])
+    if (!bars.length) return head
+    const shown = [first, Math.min(first + count, bars.length) - 1]
+    const scale = piece.size === 'large ensemble' ? 30 : 40
+    const credit = [piece.by, piece.page && out(piece.page, piece.licence)]
+    return [
+      head,
       m('.side-by-side', [
         m(Listen, {
           which: 'recording',
           title: 'The recording',
-          under: [piece.by, ', ', out(piece.page, piece.licence)],
+          under: credit
+            .filter(Boolean)
+            .flatMap((one, n) => (n ? [', ', one] : one)),
         }),
         m(Listen, {
           which: 'joe',
           title: 'joe’s MIDI',
-          under: 'the same minute, as joe wrote it down',
+          under: 'the same, as joe wrote it down',
           also: m(
             'a.listen__get',
-            { href: SET + piece.joe.midi, download: `${piece.name}.mid` },
+            {
+              href: joe.url(piece, piece.joe.midi),
+              download: `${piece.name}.mid`,
+            },
             '.mid',
           ),
         }),
@@ -359,16 +470,31 @@ const Piece = {
       m(Transport),
       m(Bars),
       m(Turning),
-      m('.side-by-side', [
-        m(Score, { ...sheet, place: 'score', url: SET + piece.score }),
+      m(piece.score ? '.side-by-side' : '.alone', [
+        piece.score &&
+          m(Score, {
+            bars: shown,
+            scale,
+            now: barNow(),
+            place: 'score',
+            url: joe.url(piece, piece.score),
+          }),
         m('figure', [
           m('figcaption', 'What joe heard'),
-          m(Sheet, { ...sheet, place: 'joe', url: SET + piece.joe.score }),
+          m(Sheet, {
+            bars: barsWith(piece.joe.bars, bars, shown),
+            scale,
+            now: barAt(piece.joe.bars, sound.at),
+            place: 'joe',
+            url: joe.url(piece, piece.joe.score),
+          }),
         ]),
       ]),
       m(
         'p.small',
-        'Both are at the pitch they sound. joe hears notes but no beat, so the bars of its sheet are the score’s, and a held note is cut at the next one on its stave.',
+        piece.score
+          ? 'Both are at the pitch they sound. joe’s is on the bars joe hears, which may not be the score’s, and shows those that sound meanwhile. A held note is cut at the next one on its stave.'
+          : 'It is at the pitch it sounds, on the bars joe hears. A held note is cut at the next one on its stave.',
       ),
       m(Feedback),
     ]
@@ -377,7 +503,7 @@ const Piece = {
 
 export const Compare = {
   oninit: () => {
-    load()
+    joe.look()
     shelf.load()
   },
   oncreate: () => addEventListener('keydown', onkey),
@@ -386,18 +512,17 @@ export const Compare = {
     sound.stop()
   },
   view: ({ attrs }) => {
-    if (!pieces) return m(Page, m('p.word', 'Opening the set…'))
-    if (!pieces.length) {
+    if (!joe.pieces) return m(Page, m('p.word', 'Asking joe…'))
+    if (!joe.pieces.length) {
       return m(
         Page,
-        m('.word', [
-          m('p', problem),
-          m('p', [
-            'Start Leo with ',
-            m('code', 'LEO_COMPARE'),
-            ' naming the folder that holds one.',
-          ]),
-        ]),
+        joe.problem
+          ? m(Silent)
+          : m('p.word', [
+              'joe has no pieces yet. ',
+              m(m.route.Link, { href: '/add' }, 'Add one'),
+              '.',
+            ]),
       )
     }
     open(attrs.name)

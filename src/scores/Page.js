@@ -1,7 +1,7 @@
 /** What every page has: the way to the others, and a list beside what is on show. */
 import m from 'mithril'
 
-const PAGES = { '/compare': 'Compare', '/imslp': 'IMSLP' }
+const PAGES = { '/compare': 'Compare', '/add': 'Add', '/imslp': 'IMSLP' }
 
 /** attrs: list, what is beside the page. */
 export const Page = {

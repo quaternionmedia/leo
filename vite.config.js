@@ -1,17 +1,21 @@
 import { resolve } from 'node:path'
-import sirv from 'sirv'
+
+const THIS_MACHINE = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 
 /**
- * A folder of sound and sheet music to compare, such as the one joe's
- * `python -m evaluation.show` writes, for the page at /scores/ to show.
+ * joe's pieces, for the page at /scores/ to show and add to. joe asks no one
+ * who they are, so only this machine is let through to it; and it takes
+ * nothing from a page it has not been told of, so it is told of this one by
+ * its JOE_ALLOWED_ORIGINS.
  */
-const compared = process.env.LEO_COMPARE
-
-const serveCompared = server => {
-  if (compared) {
-    const path = `${server.config.base}compared`
-    server.middlewares.use(path, sirv(compared, { dev: true }))
-  }
+const joe = {
+  '^(/leo)?/compared(?=[/?]|$)': {
+    target: process.env.LEO_JOE || 'http://127.0.0.1:8000',
+    changeOrigin: true,
+    rewrite: path => path.replace(/^(\/leo)?\/compared/, '/api/pieces'),
+    bypass: request =>
+      THIS_MACHINE.has(request.socket.remoteAddress) ? undefined : false,
+  },
 }
 
 /**
@@ -40,9 +44,9 @@ export default {
   server: {
     port: 1234,
     host: '0.0.0.0',
-    proxy: imslp,
+    proxy: { ...imslp, ...joe },
   },
-  preview: { proxy: imslp },
+  preview: { proxy: { ...imslp, ...joe } },
   build: {
     base: '/leo',
     outDir: '../dist',
@@ -56,11 +60,4 @@ export default {
   },
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['verovio'] },
-  plugins: [
-    {
-      name: 'leo-compared',
-      configureServer: serveCompared,
-      configurePreviewServer: serveCompared,
-    },
-  ],
 }
