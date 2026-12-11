@@ -3,6 +3,9 @@ import m from 'mithril'
 import { Sheet } from './Sheet'
 import { sound } from './sound'
 import { feedback, VERDICTS } from './feedback'
+import { shelf } from './shelf'
+import { Edition, out } from './Edition'
+import { Line, Page } from './Page'
 
 /** Where the set is served from: see LEO_COMPARE in vite.config.js. */
 const SET = new URL('../compared/', location.href.split('#')[0]).href
@@ -22,6 +25,8 @@ let first = 0
 let count = 4
 let following = true
 let copied = false
+/** Whether the score is a printed edition. */
+let printed = false
 
 async function load() {
   if (pieces) return
@@ -92,36 +97,25 @@ const clock = seconds =>
 
 const Pieces = {
   view: () =>
-    m('nav.pieces', { 'aria-label': 'Pieces' }, [
-      Object.entries(SIZES).map(([size, label]) => {
-        const these = pieces.filter(one => one.size === size)
-        return (
-          these.length > 0 &&
-          m('section', [
-            m('h2', label),
-            these.map(one =>
-              m(
-                m.route.Link,
-                {
-                  href: `/compare/${one.name}`,
-                  class: one === piece ? 'pieces__one on' : 'pieces__one',
-                  'aria-current': one === piece ? 'true' : undefined,
-                },
-                [
-                  m('span.pieces__title', one.title),
-                  m(
-                    'span.pieces__score',
-                    { title: 'How right its notes are, of 100' },
-                    Math.round(one.notes.f1 * 100),
-                  ),
-                  m('span.pieces__verdict', feedback.of(one.name).verdict),
-                ],
-              ),
-            ),
-          ])
-        )
-      }),
-    ]),
+    Object.entries(SIZES).map(([size, label]) => {
+      const these = pieces.filter(one => one.size === size)
+      return (
+        these.length > 0 &&
+        m('section', [
+          m('h2', label),
+          these.map(one =>
+            m(Line, {
+              href: `/compare/${one.name}`,
+              on: one === piece,
+              title: one.title,
+              under: feedback.of(one.name).verdict,
+              score: Math.round(one.notes.f1 * 100),
+              hint: 'How right its notes are, of 100',
+            }),
+          ),
+        ])
+      )
+    }),
 }
 
 const Listen = {
@@ -294,8 +288,33 @@ const Feedback = {
   },
 }
 
-const link = (href, text) =>
-  m('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text)
+/** The score, engraved or as an edition on the shelf has it. */
+const Score = {
+  view: ({ attrs }) =>
+    m('figure', [
+      m('figcaption', [
+        'The score',
+        piece.imslp &&
+          m(
+            '.kinds',
+            ['Engraved', 'From IMSLP'].map((name, kind) =>
+              m(
+                'button',
+                {
+                  class: +printed === kind ? 'on' : '',
+                  'aria-pressed': String(+printed === kind),
+                  onclick: () => (printed = kind === 1),
+                },
+                name,
+              ),
+            ),
+          ),
+      ]),
+      printed && piece.imslp
+        ? m(Edition, { work: piece.imslp, place: piece.name })
+        : m(Sheet, attrs),
+    ]),
+}
 
 const Piece = {
   view: () => {
@@ -307,7 +326,7 @@ const Piece = {
       now,
     }
     const { f1, precision, recall } = piece.notes
-    return m('main.piece', [
+    return [
       m('header', [
         m('h1', piece.title),
         m('p', [
@@ -324,7 +343,7 @@ const Piece = {
         m(Listen, {
           which: 'recording',
           title: 'The recording',
-          under: [piece.by, ', ', link(piece.page, piece.licence)],
+          under: [piece.by, ', ', out(piece.page, piece.licence)],
         }),
         m(Listen, {
           which: 'joe',
@@ -341,10 +360,7 @@ const Piece = {
       m(Bars),
       m(Turning),
       m('.side-by-side', [
-        m('figure', [
-          m('figcaption', 'The score'),
-          m(Sheet, { ...sheet, place: 'score', url: SET + piece.score }),
-        ]),
+        m(Score, { ...sheet, place: 'score', url: SET + piece.score }),
         m('figure', [
           m('figcaption', 'What joe heard'),
           m(Sheet, { ...sheet, place: 'joe', url: SET + piece.joe.score }),
@@ -355,28 +371,34 @@ const Piece = {
         'Both are at the pitch they sound. joe hears notes but no beat, so the bars of its sheet are the score’s, and a held note is cut at the next one on its stave.',
       ),
       m(Feedback),
-    ])
+    ]
   },
 }
 
 export const Compare = {
-  oninit: load,
+  oninit: () => {
+    load()
+    shelf.load()
+  },
   oncreate: () => addEventListener('keydown', onkey),
   onremove: () => {
     removeEventListener('keydown', onkey)
     sound.stop()
   },
   view: ({ attrs }) => {
-    if (!pieces) return m('p.word', 'Opening the set…')
+    if (!pieces) return m(Page, m('p.word', 'Opening the set…'))
     if (!pieces.length) {
-      return m('.word', [
-        m('p', problem),
-        m('p', [
-          'Start Leo with ',
-          m('code', 'LEO_COMPARE'),
-          ' naming the folder that holds one.',
+      return m(
+        Page,
+        m('.word', [
+          m('p', problem),
+          m('p', [
+            'Start Leo with ',
+            m('code', 'LEO_COMPARE'),
+            ' naming the folder that holds one.',
+          ]),
         ]),
-      ])
+      )
     }
     open(attrs.name)
     if (following && sound.playing) {
@@ -384,6 +406,6 @@ export const Compare = {
       if (now < first || now >= first + count)
         turnTo(Math.floor(now / count) * count)
     }
-    return m('.compare', [m(Pieces), m(Piece)])
+    return m(Page, { list: m(Pieces) }, m(Piece))
   },
 }

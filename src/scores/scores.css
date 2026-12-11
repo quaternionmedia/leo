@@ -19,6 +19,8 @@ body {
 
 #scores button,
 #scores select,
+#scores input[type='search'],
+#scores input[type='number'],
 #scores textarea {
   border: 1px solid var(--c-line);
   border-radius: var(--border-radius);
@@ -67,14 +69,14 @@ body {
   font-size: 0.85rem;
 }
 
-/* ######### PIECES ######### */
-.compare {
+/* ######### PAGE ######### */
+.page {
   display: grid;
   grid-template-columns: 17rem minmax(0, 1fr);
   min-height: 100vh;
 }
 
-.pieces {
+.rail {
   box-sizing: border-box;
   position: sticky;
   top: 0;
@@ -84,14 +86,32 @@ body {
   background: var(--c-rail);
 }
 
-.pieces h2 {
+.rail h2 {
   margin: 1rem 0.5rem 0.25rem;
   color: var(--c-grey-light);
   font-size: 0.8rem;
   font-weight: normal;
 }
 
-#scores .pieces__one {
+.rail__pages {
+  display: flex;
+  gap: 1rem;
+  padding: 0 0.5rem;
+}
+
+#scores .rail__pages a {
+  padding-bottom: 0.2rem;
+  border-bottom: 2px solid transparent;
+  color: var(--c-word);
+  text-decoration: none;
+}
+
+#scores .rail__pages a.on {
+  border-color: var(--c-focus-color);
+  color: var(--c-white);
+}
+
+#scores .rail__one {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 0 0.5rem;
@@ -102,23 +122,28 @@ body {
   text-decoration: none;
 }
 
-.pieces__one:hover {
+.rail__one:hover {
   background: var(--c-grey-dark);
 }
 
-.pieces__one.on {
+.rail__one.on {
   background: var(--c-card);
   box-shadow: inset 3px 0 var(--c-focus-color);
 }
 
-.pieces__score {
+.rail__score {
   color: var(--c-word);
   font-variant-numeric: tabular-nums;
 }
 
-.pieces__verdict {
-  color: var(--c-focus-color-light);
+.rail__under {
+  grid-column: 1 / -1;
+  color: var(--c-word);
   font-size: 0.8rem;
+}
+
+.rail .small {
+  margin: 0.5rem;
 }
 
 /* ######### PIECE ######### */
@@ -280,8 +305,23 @@ figure {
 }
 
 figcaption {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2rem;
   margin-bottom: 0.3rem;
   font-weight: 600;
+}
+
+.kinds {
+  display: flex;
+}
+
+#scores .kinds button {
+  padding: 0.1rem 0.6rem;
+  border-radius: 0;
+  font-size: 0.85rem;
+  font-weight: normal;
 }
 
 .sheet {
@@ -314,6 +354,129 @@ figcaption {
   text-align: center;
 }
 
+/* ######### IMSLP ######### */
+.search {
+  display: flex;
+  gap: 0.4rem;
+  margin: 1rem 0.5rem 0.5rem;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.5rem;
+}
+
+.piece h2 {
+  margin: 1.5rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.piece > p {
+  max-width: 45rem;
+}
+
+.add {
+  display: block;
+  box-sizing: border-box;
+  max-width: 45rem;
+  padding: 1rem;
+  border: 2px dashed var(--c-line);
+  border-radius: var(--border-radius);
+  color: var(--c-word);
+  cursor: pointer;
+}
+
+.add:hover,
+.add.over {
+  border-color: var(--c-focus-color);
+}
+
+.add:focus-within {
+  outline: 2px solid var(--c-focus-color);
+  outline-offset: 2px;
+}
+
+.add input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.add strong {
+  display: block;
+  margin-top: 0.5rem;
+  color: #ff9b7a;
+}
+
+.yours {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 45rem;
+  margin-bottom: 0.5rem;
+}
+
+.yours span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.editions {
+  max-width: 45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editions li {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--c-line);
+}
+
+.editions span,
+.editions strong {
+  display: block;
+}
+
+.editions span {
+  color: var(--c-word);
+  font-size: 0.85rem;
+}
+
+.get {
+  padding: 1rem;
+  border-radius: var(--border-radius);
+  background: var(--c-card);
+}
+
+.get p {
+  margin: 0 0 1rem;
+}
+
+.read > select {
+  max-width: 100%;
+  margin-bottom: 0.4rem;
+  padding: 0.2rem;
+}
+
+.paper__turning {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.paper__turning input {
+  width: 4em;
+}
+
+.sheet canvas {
+  display: block;
+  width: 100%;
+}
+
 /* ######### FEEDBACK ######### */
 .feedback {
   display: grid;
@@ -337,11 +500,11 @@ figcaption {
 }
 
 @media (max-width: 60rem) {
-  .compare {
+  .page {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .pieces {
+  .rail {
     position: static;
     height: auto;
     max-height: 30vh;
