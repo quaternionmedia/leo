@@ -6,6 +6,7 @@ const AT = new URL('../compared', location.href.split('#')[0]).href
 const SILENT = 'joe is not answering.'
 const POLLED = 2000 // milliseconds between looks, while joe is listening
 const IDLE = 15000 // and while it is not, for what is added elsewhere
+const WATCHED = 500 // between looks at what joe has of the piece it is watched at
 
 /** Ask joe for something, as JSON. What it says went wrong is thrown. */
 async function ask(path, options) {
@@ -24,6 +25,37 @@ const post = (path, params, body) =>
   ask(`${path}?${new URLSearchParams(params)}`, { method: 'POST', body })
 
 let looking = null
+/** The piece watched, when joe last said what it has of it, and whether it has. */
+let watched = { name: '' }
+
+/** See what joe has of the piece watched, and go on seeing. */
+async function glance() {
+  const mine = watched
+  if (!document.hidden) {
+    try {
+      // What has not changed comes from the browser's own copy, by its ETag.
+      const answer = await fetch(`${AT}/${mine.name}/so-far`)
+      if (mine !== watched) return
+      if (answer.ok) {
+        const tag = answer.headers.get('ETag')
+        if (!tag || tag !== mine.tag) {
+          const said = await answer.json()
+          if (mine !== watched) return
+          Object.assign(mine, { tag, had: true })
+          joe.soFar = { ...said, name: mine.name }
+          m.redraw()
+        }
+      } else if (mine.had || answer.status === 404) {
+        // joe has stopped saying, or is not listening: see what came of it.
+        mine.had = false
+        joe.look()
+      }
+    } catch {
+      // joe.look says when joe is not answering.
+    }
+  }
+  if (mine === watched) mine.timer = setTimeout(glance, WATCHED)
+}
 
 export const joe = {
   /** Every piece, without its bars, or null until joe has said. */
@@ -37,6 +69,21 @@ export const joe = {
   scores: [],
   /** All that is said of each piece opened, bars and all, as it was when it was. */
   wholes: {},
+
+  /** What joe has so far of the piece it is watched at: see `watch`. */
+  soFar: null,
+
+  /**
+   * Watch joe listen to a piece: what it has of it is asked for over and
+   * over, until another is watched, or, with no name, none.
+   */
+  watch(name = '') {
+    if (name === watched.name) return
+    clearTimeout(watched.timer)
+    watched = { name, timer: null, tag: '', had: false }
+    joe.soFar = null
+    if (name) glance()
+  },
 
   /** Where something of a piece is, as it now is. */
   url: (piece, path) => `${AT}/${path}?as=${stamp(piece)}`,
