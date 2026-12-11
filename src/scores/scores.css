@@ -4,6 +4,20 @@
   --c-line: #555;
   --c-word: var(--c-grey-x-light);
   --c-astray: #c43302;
+  /* A piano roll: its ground, what joe has yet to hear, its rules and words,
+     and who plays a note. The three joe tells apart are told apart by anyone. */
+  --c-roll: #222;
+  --c-roll-ahead: #2c2c2c;
+  --c-roll-rule: #333;
+  --c-roll-bar: #484848;
+  --c-roll-word: #9c9c9c;
+  --c-roll-here: var(--c-focus-color);
+  --c-unjudged: #9c9c9c;
+  --c-strings: #338ced;
+  --c-brass: #e76624;
+  --c-woodwinds: #00a888;
+  --c-piano: #d28e05;
+  --c-organ: #e24d8b;
 }
 
 body {
@@ -380,6 +394,74 @@ fieldset {
 #scores .give {
   padding: 0.5rem 1.2rem;
   font-size: 1.1rem;
+}
+
+/* ######### WHAT JOE HAS SO FAR ######### */
+.live {
+  margin-bottom: 1rem;
+}
+
+.live canvas {
+  display: block;
+  width: 100%;
+  height: 18rem;
+}
+
+.live__has {
+  color: var(--c-word);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.live__under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 1.2rem;
+  min-height: 1.6rem;
+}
+
+.live__under p {
+  margin: 0.3rem 0 0;
+}
+
+.live__players {
+  display: flex;
+  gap: 1rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  color: var(--c-word);
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.live__ink {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+  background: var(--c-unjudged);
+}
+
+.live__ink.strings {
+  background: var(--c-strings);
+}
+
+.live__ink.woodwinds {
+  background: var(--c-woodwinds);
+}
+
+.live__ink.brass {
+  background: var(--c-brass);
+}
+
+.live__ink.piano {
+  background: var(--c-piano);
+}
+
+.live__ink.organ {
+  background: var(--c-organ);
 }
 
 /* ######### SHEETS ######### */

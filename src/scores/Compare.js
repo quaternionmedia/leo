@@ -9,6 +9,8 @@ import { feedback, VERDICTS } from './feedback'
 import { shelf } from './shelf'
 import { Edition, out } from './Edition'
 import { Line, Page } from './Page'
+import { Live } from './Live'
+import { clock, doing } from './soFar.mjs'
 
 const SIZES = {
   added: 'Added',
@@ -37,6 +39,7 @@ function open(name) {
   const listed = joe.pieces.find(one => one.name === name) || joe.pieces[0]
   const whole = joe.whole(listed)
   piece = whole ? { ...whole, state: listed.state } : listed
+  joe.watch(piece.state === 'running' ? piece.name : '')
   bars = piece.bars || piece.joe?.bars || []
   const now = `${piece.name} ${stamp(piece)} ${bars.length}`
   if (now === opened) return
@@ -93,8 +96,6 @@ function onkey(event) {
 }
 
 const percent = share => `${Math.round(share * 100)}%`
-const clock = seconds =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
 const STATES = { waiting: 'Waiting its turn', running: 'joe is listening…' }
 
@@ -431,12 +432,17 @@ const Again = {
     ]),
 }
 
+/** What joe has so far of the piece open, while it listens to it. */
+const soFar = () =>
+  piece.state === 'running' && joe.soFar?.name === piece.name ? joe.soFar : null
+
 /** How right joe is, or how it is getting on. */
 const Said = {
   view: () => {
     const { state, problem, notes, alike } = piece
     const said = []
-    if (state) said.push(m('p[role=status]', STATES[state]))
+    if (state)
+      said.push(m('p[role=status]', soFar() ? doing(soFar()) : STATES[state]))
     else if (problem) said.push(m('p.problem[role=alert]', problem))
     if (error) said.push(m('p.problem[role=alert]', error))
     if (notes)
@@ -469,12 +475,14 @@ const Piece = {
       m(Said),
       piece.size === 'added' && m(Again),
     ])
-    if (!bars.length) return head
+    const live = soFar() && m(Live, { soFar: soFar() })
+    if (!bars.length) return [head, live]
     const shown = [first, Math.min(first + count, bars.length) - 1]
     const scale = piece.size === 'large ensemble' ? 30 : 40
     const credit = [piece.by, piece.page && out(piece.page, piece.licence)]
     return [
       head,
+      live,
       m('.side-by-side', [
         m(Listen, {
           which: 'recording',
@@ -540,6 +548,7 @@ export const Compare = {
   onremove: () => {
     removeEventListener('keydown', onkey)
     sound.stop()
+    joe.watch()
   },
   view: ({ attrs }) => {
     if (!joe.pieces) return m(Page, m('p.word', 'Asking joe…'))
