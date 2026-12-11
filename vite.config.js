@@ -14,12 +14,35 @@ const serveCompared = server => {
   }
 }
 
+/**
+ * What IMSLP has, for the page at /scores/ to search: it lets no other site's
+ * page ask it, so the page asks Leo's server. It is asked for that alone, and
+ * told nothing of who asks.
+ */
+const imslp = {
+  '^(/leo)?/imslp/api\\.php': {
+    target: 'https://imslp.org',
+    changeOrigin: true,
+    rewrite: path => path.replace(/^(\/leo)?\/imslp/, ''),
+    bypass: request => (request.method === 'GET' ? undefined : false),
+    configure: proxy => {
+      proxy.on('proxyReq', request => {
+        for (const told of ['cookie', 'origin', 'referer'])
+          request.removeHeader(told)
+      })
+      proxy.on('proxyRes', answer => delete answer.headers['set-cookie'])
+    },
+  },
+}
+
 export default {
   root: 'src',
   server: {
     port: 1234,
     host: '0.0.0.0',
+    proxy: imslp,
   },
+  preview: { proxy: imslp },
   build: {
     base: '/leo',
     outDir: '../dist',

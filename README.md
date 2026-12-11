@@ -71,6 +71,16 @@ then http://localhost:1234/scores/. In PowerShell, set it first with
 
 [Verovio](https://www.verovio.org/) (LGPL-3.0) engraves the sheet music, in the browser.
 
+### IMSLP
+
+The same page searches [IMSLP](https://imslp.org) for a work, and tells which editions of
+it there are. IMSLP closes its downloads to programs, so Leo downloads none: it opens the
+work there, and keeps the PDF you download on a shelf in your browser. A score on the shelf
+can be read in place of the engraved one, beside the transcription.
+
+IMSLP lets no other site's page ask it anything, so Leo's own server passes the search on.
+The live demo has no such server, and has a link to search IMSLP itself.
+
 ## Come Join!
 
 Join the fun and conversation @ our Discord: https://discord.gg/FycdT36

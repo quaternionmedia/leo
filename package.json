@@ -5,7 +5,8 @@
   "default": "index.html",
   "scripts": {
     "dev": "vite",
-    "build": "vite build --base /leo --outDir ../dist --emptyOutDir"
+    "build": "vite build --base /leo --outDir ../dist --emptyOutDir",
+    "test": "node --test tests/imslp.test.mjs"
   },
   "repository": {
     "type": "git",
