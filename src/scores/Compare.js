@@ -2,6 +2,7 @@
 import m from 'mithril'
 import { Choice, joe, Silent } from './joe'
 import { barAt, barsWith } from './music.mjs'
+import { atMost, found, stamp } from './pieces.mjs'
 import { Sheet } from './Sheet'
 import { sound } from './sound'
 import { feedback, VERDICTS } from './feedback'
@@ -17,6 +18,7 @@ const SIZES = {
   'large ensemble': 'Large ensembles',
 }
 const SECONDS_SHOWN = 8 // of music on a sheet, when no one has said otherwise
+const LISTED = 100 // pieces of each size at most, beside the one open
 
 let piece = null
 /** Which piece is open, and which run of it. */
@@ -32,9 +34,11 @@ let copied = false
 let printed = false
 
 function open(name) {
-  piece = joe.pieces.find(one => one.name === name) || joe.pieces[0]
+  const listed = joe.pieces.find(one => one.name === name) || joe.pieces[0]
+  const whole = joe.whole(listed)
+  piece = whole ? { ...whole, state: listed.state } : listed
   bars = piece.bars || piece.joe?.bars || []
-  const now = `${piece.name} ${joe.runs[piece.name] || 0} ${bars.length}`
+  const now = `${piece.name} ${stamp(piece)} ${bars.length}`
   if (now === opened) return
   opened = now
   error = ''
@@ -103,27 +107,53 @@ const under = one =>
       ? feedback.of(one.name).verdict
       : 'not listened to yet')
 
+/** What is searched for among the pieces. */
+let search = ''
+
+/** The pieces, by size, those added last first; so many of each, and the one open. */
 const Pieces = {
-  view: () =>
+  view: () => [
+    joe.pieces.length > 12 &&
+      m(
+        '.search',
+        m('input[type=search]', {
+          'aria-label': 'Find a piece',
+          placeholder: `Find one of ${joe.pieces.length} pieces`,
+          value: search,
+          oninput: event => (search = event.target.value),
+        }),
+      ),
+    !found(joe.pieces, search).length &&
+      m('p.small', 'No piece has that in its title.'),
     Object.entries(SIZES).map(([size, label]) => {
-      const these = joe.pieces.filter(one => one.size === size)
+      const these = found(
+        joe.pieces.filter(one => one.size === size),
+        search,
+      )
+      if (size === 'added') these.reverse()
+      const { shown, more } = atMost(these, LISTED)
+      const chosen = these.find(one => one.name === piece.name)
+      if (chosen && !shown.includes(chosen)) shown.push(chosen)
       return (
         these.length > 0 &&
         m('section', [
           m('h2', label),
-          these.map(one =>
+          shown.map(one =>
             m(Line, {
+              key: one.name,
               href: `/compare/${one.name}`,
-              on: one === piece,
+              on: one.name === piece.name,
               title: one.title,
               under: under(one),
               score: one.notes && Math.round(one.notes.f1 * 100),
               hint: 'How right its notes are, of 100',
             }),
           ),
+          more > 0 && m('p.small', `and ${more} more: find them by name`),
         ])
       )
     }),
+  ],
 }
 
 const Listen = {

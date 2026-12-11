@@ -74,6 +74,10 @@ each, which takes about a minute, and the page shows it as it is done. A piece w
 can be heard and read, but not marked. Each piece says how it is listened to -- who plays it,
 and how much of it -- and can be listened to again, given another score, or removed.
 
+Pieces added on another page, or by someone else, show up within a quarter of a minute.
+However many there are, the list shows a hundred of each kind, the latest added first, and
+finds any of them by its title or its player; a piece's bars are fetched as it is opened.
+
 Only this machine is let through to joe, which asks no one who they are.
 
 `x` swaps the two sounds, the space bar plays and stops, and the arrow keys turn the page.

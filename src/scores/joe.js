@@ -1,9 +1,11 @@
 /** The pieces joe has, and asking it for more: see LEO_JOE in vite.config.js. */
 import m from 'mithril'
+import { stamp } from './pieces.mjs'
 
 const AT = new URL('../compared', location.href.split('#')[0]).href
 const SILENT = 'joe is not answering.'
 const POLLED = 2000 // milliseconds between looks, while joe is listening
+const IDLE = 15000 // and while it is not, for what is added elsewhere
 
 /** Ask joe for something, as JSON. What it says went wrong is thrown. */
 async function ask(path, options) {
@@ -24,7 +26,7 @@ const post = (path, params, body) =>
 let looking = null
 
 export const joe = {
-  /** Every piece, or null until joe has said. */
+  /** Every piece, without its bars, or null until joe has said. */
   pieces: null,
   /** Why it has not. */
   problem: '',
@@ -33,30 +35,47 @@ export const joe = {
   lengths: [60],
   recordings: [],
   scores: [],
-  /** How often each piece has been run while the page was open. */
-  runs: {},
+  /** All that is said of each piece opened, bars and all, as it was when it was. */
+  wholes: {},
 
   /** Where something of a piece is, as it now is. */
-  url: (piece, path) => `${AT}/${path}?run=${joe.runs[piece.name] || 0}`,
+  url: (piece, path) => `${AT}/${path}?as=${stamp(piece)}`,
 
-  /** Look at what joe has, and go on looking while it listens. */
+  /**
+   * All that is said of a piece of the list, bars and all, or null until joe
+   * has said. It is asked for again whenever the piece changes.
+   */
+  whole(piece) {
+    const now = stamp(piece)
+    const kept = (joe.wholes[piece.name] ||= {})
+    if (kept.stamp !== now) {
+      Object.assign(kept, { stamp: now, record: null })
+      ask(`/${piece.name}`).then(
+        record => kept.stamp === now && ((kept.record = record), m.redraw()),
+        () => kept.stamp === now && (kept.stamp = ''),
+      )
+    }
+    return kept.record
+  },
+
+  /**
+   * Look at what joe has, and go on looking: often while it listens, and now
+   * and then for what is added elsewhere. A list that has not changed is not
+   * sent again, and nothing is asked while the page is out of sight.
+   */
   async look() {
     clearTimeout(looking)
-    try {
-      const said = await ask('')
-      for (const one of said.pieces) {
-        const was = joe.pieces?.find(({ name }) => name === one.name)
-        if (was?.state && !one.state)
-          joe.runs[one.name] = (joe.runs[one.name] || 0) + 1
+    if (!document.hidden || !joe.pieces) {
+      try {
+        Object.assign(joe, await ask(''), { problem: '' })
+      } catch (error) {
+        joe.problem = error.message
+        joe.pieces ||= []
       }
-      Object.assign(joe, said, { problem: '' })
-    } catch (error) {
-      joe.problem = error.message
-      joe.pieces ||= []
+      m.redraw()
     }
-    if (joe.pieces.some(({ state }) => state))
-      looking = setTimeout(joe.look, POLLED)
-    m.redraw()
+    const busy = joe.pieces.some(({ state }) => state)
+    looking = setTimeout(joe.look, busy ? POLLED : IDLE)
   },
 
   /** Make a piece of a draft, and have joe listen to it; its name. */
@@ -81,6 +100,10 @@ export const joe = {
     await joe.look()
   },
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && joe.pieces) joe.look()
+})
 
 const SAID = { '': 'joe decides', 0: 'all of it', 60: 'the first minute' }
 
