@@ -52,6 +52,25 @@ Build the production site with:
 npm run build
 ```
 
+## Scores
+
+The page at `/scores/` puts a recording beside a transcription of it, to hear and to
+read: the two sounds swap in mid-bar, and their sheet music turns as they play.
+
+It shows a folder of music, named by `LEO_COMPARE` when Leo is started. One that
+[joe](https://github.com/quaternionmedia/joe) made, with its `python -m evaluation.show`:
+
+```sh
+LEO_COMPARE=../joe/Data/Baseline npm run dev
+```
+
+then http://localhost:1234/scores/. In PowerShell, set it first with
+`$env:LEO_COMPARE = '../joe/Data/Baseline'`.
+
+`x` swaps the two sounds, the space bar plays and stops, and the arrow keys turn the page.
+
+[Verovio](https://www.verovio.org/) (LGPL-3.0) engraves the sheet music, in the browser.
+
 ## Come Join!
 
 Join the fun and conversation @ our Discord: https://discord.gg/FycdT36
