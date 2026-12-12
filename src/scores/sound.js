@@ -8,9 +8,18 @@ export const sound = {
   /** Seconds in. */
   at: 0,
 
+  /** Why the one asked for cannot be heard, if it cannot. */
+  problem: '',
+
   load(urls) {
     sound.stop()
+    for (const old of Object.values(sound.players)) {
+      // Let go of what the last piece was loading.
+      old.removeAttribute('src')
+      old.load()
+    }
     sound.at = 0
+    sound.problem = ''
     sound.which = Object.keys(urls)[0]
     sound.players = Object.fromEntries(
       Object.entries(urls).map(([name, url]) => {
@@ -18,6 +27,11 @@ export const sound = {
         player.preload = 'auto'
         player.onloadedmetadata = () => m.redraw()
         player.onended = () => m.redraw()
+        player.onerror = () => {
+          if (sound.players[name] !== player) return
+          sound.problem = 'This recording could not be played: joe may have stopped, or the file is not one this browser plays.'
+          m.redraw()
+        }
         return [name, player]
       }),
     )
@@ -41,10 +55,12 @@ export const sound = {
     sound.which = which
     if (sound.at > sound.player.duration - 0.5) sound.at = 0 // it was over
     sound.player.currentTime = sound.at
+    sound.problem = ''
     try {
       await sound.player.play()
     } catch (error) {
-      if (error.name !== 'AbortError') throw error // another was asked for
+      // AbortError: another was asked for.
+      if (error.name !== 'AbortError') sound.problem = `This could not be played: ${error.message}`
     }
     m.redraw()
     tick()

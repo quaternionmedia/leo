@@ -11,6 +11,13 @@ function engrave(request) {
     engraver = new Worker(new URL('./engraver.js', import.meta.url), {
       type: 'module',
     })
+    engraver.onerror = () => {
+      // An engraver that will not start says so to each sheet waiting on
+      // it, and the next sheet tries another.
+      for (const { reject } of waiting.values()) reject(new Error('The sheet music could not be engraved.'))
+      waiting.clear()
+      engraver = null
+    }
     engraver.onmessage = ({ data }) => {
       const { resolve, reject } = waiting.get(data.id)
       waiting.delete(data.id)
@@ -31,10 +38,16 @@ function text(url) {
   if (!read.has(url)) {
     read.set(
       url,
-      fetch(url).then(answer => {
-        if (!answer.ok) throw new Error('This sheet music is not there.')
-        return answer.text()
-      }),
+      fetch(url)
+        .then(answer => {
+          if (!answer.ok) throw new Error('This sheet music is not there.')
+          return answer.text()
+        })
+        .catch(error => {
+          // Not kept: joe may only have been restarting.
+          read.delete(url)
+          throw error
+        }),
     )
   }
   return read.get(url)
