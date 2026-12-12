@@ -10,6 +10,8 @@
   --c-roll-ahead: #2c2c2c;
   --c-roll-rule: #333;
   --c-roll-bar: #484848;
+  --c-roll-phrase: #7a7a7a;
+  --c-roll-passage: #d0d0d0;
   --c-roll-word: #9c9c9c;
   --c-roll-here: var(--c-focus-color);
   --c-unjudged: #9c9c9c;
@@ -238,6 +240,42 @@ body {
 
 .transport output {
   font-variant-numeric: tabular-nums;
+}
+
+/* ######### PHRASES ######### */
+/* Over the bars, a column to each: a phrase lies over the bars it lasts. */
+.marks {
+  display: grid;
+  gap: 1px;
+  height: 1.3rem;
+  margin-bottom: 1px;
+}
+
+#scores .marks__one {
+  min-width: 0;
+  padding: 0 0 0 0.25rem;
+  overflow: hidden;
+  border: 0;
+  border-left: 1px solid var(--c-line);
+  border-radius: 0;
+  background: var(--c-card);
+  color: var(--c-word);
+  font-size: 0.7rem;
+  line-height: 1.3rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+#scores .marks__one.passage {
+  border-left: 2px solid var(--c-white);
+  color: var(--c-white);
+  font-weight: 700;
+}
+
+#scores .marks__one.now,
+#scores .marks__one:hover {
+  background: var(--c-focus-color);
+  color: var(--c-white);
 }
 
 /* ######### BARS ######### */

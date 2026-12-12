@@ -119,7 +119,8 @@ Everything after starting the two servers is done on the page, by hand.
    each minute of music. Each piece says whether it is waiting its turn or being
    listened to. The one open says what joe is doing, and draws the notes it has so far
    as a piano roll that fills in: grey as far as joe has heard, then all of them,
-   coloured by who plays, on the bars joe counts. Point at a note to read it. The page
+   coloured by who plays, on the bars joe counts, with a lighter line where it hears a
+   phrase begin and the lightest at a passage. Point at a note to read it. The page
    shows the piece as soon as it is done. A recording or a score that joe cannot read is
    said so, on the piece's page.
 
@@ -127,7 +128,11 @@ Everything after starting the two servers is done on the page, by hand.
    mid-bar, the space bar plays and stops, and the arrow keys turn the page. With a
    score, a note that joe and the score both have is black, and one that only one of
    them has is coloured. How right joe's notes are, of 100, is said beside the piece, and
-   each bar's cell fills as joe's notes in it are right. **.mid** takes joe's MIDI away.
+   each bar's cell fills as joe's notes in it are right. Over the bars are the phrases
+   joe hears, each over the bars it lasts and named as a conductor's score is lettered:
+   a passage's first by its letter, `B`, and the rest by which they are, `B2`. Press one
+   to hear from it. They are on joe's sheet too, and in its MIDI as markers. **.mid**
+   takes joe's MIDI away.
 
 7. **Say how it is.** **Passable**, **Nearly** or **Not yet**, and a note, are kept in
    this browser; **Copy all feedback** copies every piece's at once, to send to whoever
