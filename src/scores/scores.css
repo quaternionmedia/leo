@@ -731,3 +731,10 @@ figcaption {
     margin-left: 0;
   }
 }
+
+.page__problem {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #ff9b7a;
+  border-radius: 4px;
+}

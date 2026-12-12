@@ -1,5 +1,6 @@
 /** What every page has: the way to the others, and a list beside what is on show. */
 import m from 'mithril'
+import { joe, Silent } from './joe.js'
 
 const PAGES = { '/compare': 'Compare', '/add': 'Add', '/imslp': 'IMSLP' }
 
@@ -26,7 +27,11 @@ export const Page = {
         ),
         list,
       ]),
-      m('main.piece', children),
+      m('main.piece', [
+        // Once there are pieces to show, joe going quiet is said over them.
+        joe.problem && joe.pieces?.length ? m('.problem.page__problem', { role: 'status' }, m(Silent)) : null,
+        children,
+      ]),
     ]),
 }
 
