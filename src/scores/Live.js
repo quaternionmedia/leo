@@ -11,6 +11,8 @@ function inks(canvas) {
     ahead: ink('roll-ahead'),
     rule: ink('roll-rule'),
     bar: ink('roll-bar'),
+    phrase: ink('roll-phrase'),
+    passage: ink('roll-passage'),
     word: ink('roll-word'),
     here: ink('roll-here'),
     '': ink('unjudged'),
@@ -57,6 +59,10 @@ function paint(canvas, soFar) {
   }
   pen.fillStyle = ink.bar
   for (const x of drawn.bars) pen.fillRect(Math.round(x), top, 1, tall)
+  pen.fillStyle = ink.phrase
+  for (const x of drawn.phrases) pen.fillRect(Math.round(x), top, 1, tall)
+  pen.fillStyle = ink.passage
+  for (const x of drawn.passages) pen.fillRect(Math.round(x) - 1, top, 2, tall)
 
   for (const note of drawn.notes) {
     pen.globalAlpha = 0.55 + 0.45 * note.loud
@@ -139,7 +145,9 @@ export const Live = () => {
             note
               ? told(note)
               : soFar.settled
-                ? 'Each note joe hears, by when it sounds and how high. Point at one to read it.'
+                ? soFar.phrases?.length
+                  ? 'Each note joe hears, by when it sounds and how high, with a line where each bar begins, a lighter one at a phrase and the lightest at a passage. Point at a note to read it.'
+                  : 'Each note joe hears, by when it sounds and how high. Point at one to read it.'
                 : 'The notes of what joe has heard so far. The rest of the recording may yet change a few.',
           ),
         ]),

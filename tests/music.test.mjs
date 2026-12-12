@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { barAt, barsWith, drafted, titled } from '../src/scores/music.mjs'
+import {
+  barAt,
+  barsWith,
+  drafted,
+  phraseAt,
+  phrasesOver,
+  titled,
+} from '../src/scores/music.mjs'
 
 const bars = (...seconds) => seconds.map(second => ({ second }))
 const files = (...names) => names.map(name => ({ name }))
@@ -68,4 +75,55 @@ test('files come in any order, and a file that is neither is left', () => {
   assert.deepEqual(first.left, files('notes.pdf'))
   const then = drafted(first.drafts, files('a.mxl'), taken)
   assert.deepEqual(told(then.drafts), [['a.mp3', 'a.mxl']])
+})
+
+const phrases = (...told) =>
+  told.map(([name, second]) => ({ name, bar: 1, second }))
+
+test('a phrase lies over the bars it lasts, and the last to the end', () => {
+  const heard = phrases(['A', 0], ['A2', 4.02], ['B', 8])
+  const over = phrasesOver(heard, [heard[0], heard[2]], bars(0, 2, 4, 6, 8, 10))
+  assert.deepEqual(
+    over.map(one => [one.name, one.passage, one.from, one.to]),
+    [
+      ['A', true, 0, 2],
+      ['A2', false, 2, 4],
+      ['B', true, 4, 6],
+    ],
+  )
+})
+
+test('phrases joe hears go over a score’s bars by when they begin', () => {
+  // joe's bars are not the score's: a phrase is over the bar that has begun.
+  const over = phrasesOver(phrases(['A', 0.4], ['A2', 7]), [], bars(0, 3, 6, 9))
+  assert.deepEqual(
+    over.map(one => [one.from, one.to]),
+    [
+      [0, 2],
+      [2, 4],
+    ],
+  )
+})
+
+test('of two phrases that begin in one bar the first is kept', () => {
+  const over = phrasesOver(
+    phrases(['A', 0], ['A2', 1], ['A3', 9]),
+    [],
+    bars(0, 8, 16),
+  )
+  assert.deepEqual(
+    over.map(one => [one.name, one.from, one.to]),
+    [
+      ['A', 0, 1],
+      ['A3', 1, 3],
+    ],
+  )
+  assert.deepEqual(phrasesOver([], [], bars(0, 8)), [])
+})
+
+test('the phrase being heard is the last that has begun, and none before the first', () => {
+  const over = phrasesOver(phrases(['A', 2], ['A2', 10]), [], bars(0, 2, 4, 10))
+  assert.equal(phraseAt(over, 1), -1)
+  assert.equal(phraseAt(over, 1.96), 0)
+  assert.equal(phraseAt(over, 99), 1)
 })

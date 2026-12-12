@@ -1,7 +1,7 @@
 /** Each piece of a set beside a transcription of it: to hear, and to read. */
 import m from 'mithril'
 import { Choice, joe, Silent } from './joe'
-import { barAt, barsWith } from './music.mjs'
+import { barAt, barsWith, phraseAt, phrasesOver } from './music.mjs'
 import { atMost, found, stamp } from './pieces.mjs'
 import { Sheet } from './Sheet'
 import { sound } from './sound'
@@ -191,6 +191,47 @@ const Transport = {
       }),
       m('output', `${clock(sound.at)} / ${clock(sound.length)}`),
     ]),
+}
+
+/** The phrases joe hears, over the bars each lasts: a passage's first has its letter. */
+const Marks = {
+  view: () => {
+    const over = phrasesOver(
+      piece.joe.phrases || [],
+      piece.joe.passages || [],
+      bars,
+    )
+    if (!over.length) return null
+    const now = phraseAt(over, sound.at)
+    return m(
+      '.marks',
+      {
+        'aria-label': 'The phrases joe hears',
+        style: {
+          gridTemplateColumns: `repeat(${bars.length}, minmax(2px, 1fr))`,
+        },
+      },
+      over.map((one, place) =>
+        m(
+          'button.marks__one',
+          {
+            key: one.name,
+            class: [one.passage ? 'passage' : '', place === now ? 'now' : '']
+              .join(' ')
+              .trim(),
+            style: { gridColumn: `${one.from + 1} / ${one.to + 1}` },
+            title: `${one.passage ? 'Passage' : 'Phrase'} ${one.name}, from ${clock(one.second)}`,
+            'aria-label': `${one.passage ? 'Passage' : 'Phrase'} ${one.name}`,
+            onclick: () => {
+              turnTo(Math.floor(one.from / count) * count)
+              sound.seek(Math.max(0, one.second))
+            },
+          },
+          one.name,
+        ),
+      ),
+    )
+  },
 }
 
 /** The whole excerpt, a cell a bar, as full as joe's notes in it are right. */
@@ -506,6 +547,7 @@ const Piece = {
         }),
       ]),
       m(Transport),
+      m(Marks),
       m(Bars),
       m(Turning),
       m(piece.score ? '.side-by-side' : '.alone', [

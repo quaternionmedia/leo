@@ -6,7 +6,7 @@ export const STEPS = {
   spectrum: 'looking at its sound',
   pitches: 'hearing its pitches',
   sections: 'telling who plays what',
-  beats: 'counting its beats and bars',
+  beats: 'counting its beats, bars and phrases',
   score: 'lining the score up with it',
   sound: 'making its sound',
   sheet: 'writing its sheet music',
@@ -44,12 +44,18 @@ const counted = (count, one) =>
 /** What joe is doing. */
 export const doing = soFar => `joe is ${STEPS[soFar.step] || 'listening'}…`
 
-/** How much joe has. */
-export function has({ notes, bars, through, of, settled }) {
+/** How much joe has. A joe that hears no phrases says none. */
+export function has({ notes, bars, phrases = [], through, of, settled }) {
   if (!notes.length) return through ? 'no notes yet' : ''
   const count = counted(notes.length, 'note')
   if (!settled) return `${count}, as far as ${clock(through)} of ${clock(of)}`
-  return bars.length ? `${count}, ${counted(bars.length, 'bar')}` : count
+  return [
+    count,
+    bars.length && counted(bars.length, 'bar'),
+    phrases.length && counted(phrases.length, 'phrase'),
+  ]
+    .filter(Boolean)
+    .join(', ')
 }
 
 /** Who plays among the notes joe has, in the order they are named. */
@@ -61,9 +67,14 @@ export function playing({ notes }) {
 /**
  * Where everything of a roll goes, in a picture so many pixels wide and high:
  * time across, as long as what joe listens to, and the keyboard up, from a C
- * under the notes to a C over them.
+ * under the notes to a C over them. Where a phrase begins, and where a
+ * passage does, is ruled as well as the bars are.
  */
-export function roll({ notes, bars, through, of }, width, height) {
+export function roll(
+  { notes, bars, phrases = [], passages = [], through, of },
+  width,
+  height,
+) {
   let low = LOWEST
   let high = HIGHEST
   for (const [, , pitch] of notes) {
@@ -101,6 +112,9 @@ export function roll({ notes, bars, through, of }, width, height) {
       name: named(low + place * 12),
     })),
     bars: bars.filter((_, place) => place % every === 0).map(across),
+    /** A passage begins with a phrase, and is ruled as a passage. */
+    phrases: phrases.filter(second => !passages.includes(second)).map(across),
+    passages: passages.map(across),
     times: Array.from(
       { length: Math.floor(lasts / apart) + 1 },
       (_, place) => ({
