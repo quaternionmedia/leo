@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --base /leo --outDir ../dist --emptyOutDir",
-    "test": "node --test tests/imslp.test.mjs tests/music.test.mjs tests/pieces.test.mjs tests/soFar.test.mjs"
+    "test": "node --test tests/imslp.test.mjs tests/music.test.mjs tests/pieces.test.mjs tests/soFar.test.mjs tests/wav.test.mjs"
   },
   "repository": {
     "type": "git",

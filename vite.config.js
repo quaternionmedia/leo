@@ -19,6 +19,22 @@ const joe = {
 }
 
 /**
+ * joe's Library, the recordings on joe's own page, for the Add page to make
+ * pieces of: read and nothing else, by this machine alone, as joe's pieces are.
+ */
+const library = {
+  '^(/leo)?/recorded(?=[/?]|$)': {
+    target: process.env.LEO_JOE || 'http://127.0.0.1:8000',
+    changeOrigin: true,
+    rewrite: path => path.replace(/^(\/leo)?\/recorded/, '/api/audio'),
+    bypass: request =>
+      request.method === 'GET' && THIS_MACHINE.has(request.socket.remoteAddress)
+        ? undefined
+        : false,
+  },
+}
+
+/**
  * What IMSLP has, for the page at /scores/ to search: it lets no other site's
  * page ask it, so the page asks Leo's server. It is asked for that alone, and
  * told nothing of who asks.
@@ -44,9 +60,9 @@ export default {
   server: {
     port: 1234,
     host: '0.0.0.0',
-    proxy: { ...imslp, ...joe },
+    proxy: { ...imslp, ...joe, ...library },
   },
-  preview: { proxy: { ...imslp, ...joe } },
+  preview: { proxy: { ...imslp, ...joe, ...library } },
   build: {
     base: '/leo',
     outDir: '../dist',
