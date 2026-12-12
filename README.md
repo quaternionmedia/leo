@@ -121,14 +121,16 @@ Everything after starting the two servers is done on the page, by hand.
    Then **Have joe listen**.
 
 5. **Watch it listen.** joe listens to one piece at a time, in the order they came (its
-   setting `JOE_PIECES_AT_ONCE` lets it take more), and takes some twenty seconds for
-   each minute of music. Each piece says whether it is waiting its turn or being
-   listened to. The one open says what joe is doing, and draws the notes it has so far
-   as a piano roll that fills in: grey as far as joe has heard, then all of them,
-   coloured by who plays, on the bars joe counts, with a lighter line where it hears a
-   phrase begin and the lightest at a passage. Point at a note to read it. The page
-   shows the piece as soon as it is done. A recording or a score that joe cannot read is
-   said so, on the piece's page.
+   setting `JOE_PIECES_AT_ONCE` lets it take more), and takes some twenty seconds for each
+   minute of music. The first piece it ever listens to waits a little longer, while joe
+   fetches the instruments it plays its notes on, 135 MB, once; without them the piece says
+   it could not, and is listened to when asked again. Each piece says whether it is waiting
+   its turn or being listened to. The one open says what joe is doing, and draws the notes
+   it has so far as a piano roll that fills in: grey as far as joe has heard, then all of
+   them, coloured by who plays, on the bars joe counts, with a lighter line where it hears
+   a phrase begin and the lightest at a passage. Point at a note to read it. The page shows
+   the piece as soon as it is done. A recording or a score that joe cannot read is said so,
+   on the piece's page.
 
 6. **Listen and read.** Play the recording or joe's transcription: `x` swaps the two in
    mid-bar, the space bar plays and stops, and the arrow keys turn the page. With a

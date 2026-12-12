@@ -43,6 +43,7 @@ test('what joe is doing is said at each step it says it takes', () => {
   for (const step of Object.keys(STEPS))
     assert.match(doing({ step }), /^joe is \w.*…$/)
   assert.equal(doing(heard), 'joe is hearing its pitches…')
+  assert.equal(doing({ step: 'instruments' }), 'joe is fetching the instruments it plays its notes on, once…')
   assert.equal(doing({ step: 'a step of a later joe' }), 'joe is listening…')
 })
 
