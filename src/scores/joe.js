@@ -2,18 +2,21 @@
 import m from 'mithril'
 import { feedback } from './feedback.js'
 import { stamp } from './pieces.mjs'
+import { wav } from './wav.mjs'
 
 const AT = new URL('../compared', location.href.split('#')[0]).href
+/** joe's Library, the recordings on joe's own page. */
+const RECORDED = new URL('../recorded', location.href.split('#')[0]).href
 const SILENT = 'joe is not answering.'
 const POLLED = 2000 // milliseconds between looks, while joe is listening
 const IDLE = 15000 // and while it is not, for what is added elsewhere
 const WATCHED = 500 // between looks at what joe has of the piece it is watched at
 
 /** Ask joe for something, as JSON. What it says went wrong is thrown. */
-async function ask(path, options) {
+async function ask(path, options, at = AT) {
   let answer
   try {
-    answer = await fetch(AT + path, options)
+    answer = await fetch(at + path, options)
   } catch {
     throw new Error(SILENT)
   }
@@ -172,6 +175,40 @@ export const joe = {
     const piece = joe.pieces?.find(one => one.name === name)
     if (piece) Object.assign(piece, { state: state || 'running' })
     await joe.look()
+  },
+
+  /** The recordings in joe's Library, newest first: name, size and mtime. */
+  library: () => ask('/files', undefined, RECORDED),
+
+  /**
+   * A recording in joe's Library, as a file to make a piece of. One of a kind
+   * joe makes no piece of, such as the .webm joe's page records, is read by
+   * this browser and given as a WAV: joe reads a piece's recording itself,
+   * and only the kinds it lists.
+   */
+  async recorded(name) {
+    let answer
+    try {
+      answer = await fetch(`${RECORDED}/${encodeURIComponent(name)}`)
+    } catch {
+      throw new Error(SILENT)
+    }
+    if (!answer.ok) throw new Error(`joe did not give ${name} (HTTP ${answer.status}).`)
+    const blob = await answer.blob()
+    const dot = name.lastIndexOf('.')
+    if (joe.recordings.includes(name.slice(dot).toLowerCase()))
+      return new File([blob], name, { type: blob.type })
+    let sound
+    try {
+      // At 48 kHz, as joe's page records: read as it is, not made over.
+      sound = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await blob.arrayBuffer())
+    } catch {
+      throw new Error(`This browser cannot read ${name}, so it cannot be made a piece of here.`)
+    }
+    const channels = Array.from({ length: sound.numberOfChannels }, (_, i) => sound.getChannelData(i))
+    return new File([wav(channels, sound.sampleRate)], `${dot > 0 ? name.slice(0, dot) : name}.wav`, {
+      type: 'audio/wav',
+    })
   },
 
   async remove(name) {

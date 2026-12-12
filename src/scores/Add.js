@@ -11,6 +11,76 @@ let problem = ''
 /** Whether files are being given to joe. */
 let giving = false
 let over = false
+/** joe's Library: its recordings once asked for, or why they could not be. */
+let library = { files: null, problem: '' }
+/** The recording being taken from it. */
+let taking = ''
+
+async function seeLibrary() {
+  try {
+    library = { files: await joe.library(), problem: '' }
+  } catch (error) {
+    library = { files: library.files, problem: error.message }
+  }
+  m.redraw()
+}
+
+/** A recording in joe's Library, made a draft as a file dropped is. */
+async function takeFrom(name) {
+  taking = name
+  problem = ''
+  try {
+    take([await joe.recorded(name)])
+  } catch (error) {
+    problem = error.message
+  }
+  taking = ''
+  m.redraw()
+}
+
+const kilobytes = bytes =>
+  bytes >= 2 ** 20 ? `${(bytes / 2 ** 20).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`
+
+/** The recordings on joe's own page, any of them to be a piece. */
+const FromLibrary = {
+  oninit: seeLibrary,
+  view: () =>
+    m('section.from-library', { 'aria-labelledby': 'from-library' }, [
+      m('h2#from-library', 'From joe’s Library'),
+      m(
+        'p.small',
+        'The recordings on joe’s own page, made there or put in its Data/Audio. One taken is a draft here, as a file dropped is.',
+      ),
+      library.problem
+        ? m('p.problem', { role: 'status' }, [
+            library.problem,
+            ' ',
+            m('button[type=button]', { onclick: seeLibrary }, 'Ask again'),
+          ])
+        : !library.files
+          ? m('p.word', 'Asking joe…')
+          : !library.files.length
+            ? m('p.small', 'joe’s Library has no recordings.')
+            : m(
+                'ul.from-library__list',
+                library.files.map(({ name, size }) =>
+                  m('li', { key: name }, [
+                    m('span.from-library__name', { title: name }, name),
+                    m('span.small', kilobytes(size)),
+                    m(
+                      'button[type=button]',
+                      {
+                        disabled: !!taking || giving,
+                        'aria-label': `Take ${name}`,
+                        onclick: () => takeFrom(name),
+                      },
+                      taking === name ? 'Taking…' : 'Take it',
+                    ),
+                  ]),
+                ),
+              ),
+    ]),
+}
 
 function take(files) {
   const found = drafted(drafts, files, joe)
@@ -138,6 +208,7 @@ export const Add = {
           }),
         ],
       ),
+      m(FromLibrary),
       problem && m('p.problem[role=alert]', problem),
       drafts.map((draft, place) =>
         m(Draft, { key: draft.recording.name + place, draft, place }),
