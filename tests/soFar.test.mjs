@@ -52,6 +52,7 @@ test('how much it has is said as far as it has heard, and then of all of it', ()
   assert.equal(has(heard), '2 notes, as far as 1:31 of 5:19')
   assert.equal(has({ ...all, bars: [] }), '3 notes')
   assert.equal(has(all), '3 notes, 3 bars')
+  assert.equal(has({ ...all, phrases: [0, 40] }), '3 notes, 3 bars, 2 phrases')
   assert.equal(
     has({ ...all, notes: Array(1621).fill(all.notes[0]), bars: [0] }),
     '1,621 notes, 1 bar',
@@ -171,4 +172,19 @@ test('the note pointed at is found, the last drawn first, and none where none is
     HIGH,
   )
   assert.equal(noteAt(twice, ...at(twice.notes[0])), 1)
+})
+
+test('where a phrase begins is ruled, and where a passage does, each once', () => {
+  const drawn = roll(
+    { ...all, phrases: [0, 20, 40], passages: [0, 40] },
+    WIDE,
+    HIGH,
+  )
+  assert.deepEqual(drawn.phrases, [EDGE.left + 200])
+  assert.deepEqual(drawn.passages, [EDGE.left, EDGE.left + 400])
+})
+
+test('a joe that hears no phrases has none ruled', () => {
+  const drawn = roll(all, WIDE, HIGH)
+  assert.deepEqual([drawn.phrases, drawn.passages], [[], []])
 })

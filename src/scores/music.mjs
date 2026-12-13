@@ -25,6 +25,28 @@ export function barsWith(bars, shown, [first, last]) {
   return [from, Math.max(from, to)]
 }
 
+/**
+ * Phrases over the bars of a sheet: each from the bar that has begun when it
+ * does to the one the next begins in, and at least a bar long. Of two that
+ * begin in one bar the first is kept. `passages` are those that begin a
+ * passage.
+ */
+export function phrasesOver(phrases, passages, bars) {
+  const begun = new Set(passages.map(one => one.name))
+  const over = []
+  for (const one of phrases) {
+    const from = barAt(bars, one.second)
+    if (over.length && over.at(-1).from === from) continue
+    if (over.length) over.at(-1).to = from
+    over.push({ ...one, passage: begun.has(one.name), from, to: bars.length })
+  }
+  return over
+}
+
+/** The phrase that has begun by a second, of those over some bars, or -1. */
+export const phraseAt = (over, second) =>
+  over.findLastIndex(one => one.second <= second + 0.05)
+
 const suffix = file => /\.[^.]*$/.exec(file.name)?.[0].toLowerCase() || ''
 const stem = file => file.name.replace(/\.[^.]*$/, '')
 
