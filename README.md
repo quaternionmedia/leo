@@ -123,7 +123,7 @@ Everything after starting the two servers is done on the page, by hand.
 5. **Watch it listen.** joe listens to one piece at a time, in the order they came (its
    setting `JOE_PIECES_AT_ONCE` lets it take more), and takes some twenty seconds for each
    minute of music. The first piece it ever listens to waits a little longer, while joe
-   fetches the instruments it plays its notes on, 135 MB, once; without them the piece says
+   downloads the instruments it plays its notes on, 135 MB, once; without them the piece says
    it could not, and is listened to when asked again. Each piece says whether it is waiting
    its turn or being listened to. The one open says what joe is doing, and draws the notes
    it has so far as a piano roll that fills in: grey as far as joe has heard, then all of
