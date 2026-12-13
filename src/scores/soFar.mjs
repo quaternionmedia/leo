@@ -2,6 +2,7 @@
 
 /** What joe does at each step of listening, in the order it takes them. */
 export const STEPS = {
+  instruments: 'downloading the instruments it plays its notes on, the first time only',
   recording: 'reading the recording',
   spectrum: 'looking at its sound',
   pitches: 'hearing its pitches',
