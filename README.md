@@ -112,6 +112,12 @@ Everything after starting the two servers is done on the page, by hand.
    - **Played by** starts at joe deciding each note's section. Say so for a piano or an
      organ, as joe has no section for a keyboard, and for a piece of one section alone.
 
+   Or, under **From joe's Library**, **Take it** beside a recording on joe's own page,
+   one recorded there or put in its `Data/Audio/`: it is a draft as a file dropped is.
+   One joe's page recorded in the browser, a `.webm`, is read by this browser and given
+   to joe as a `.wav`. joe's page lists the pieces in turn, under its Library's
+   recordings, and plays any it has listened to on its visualiser.
+
    Then **Have joe listen**.
 
 5. **Watch it listen.** joe listens to one piece at a time, in the order they came (its
