@@ -1,5 +1,6 @@
 /** The pieces joe has, and asking it for more: see LEO_JOE in vite.config.js. */
 import m from 'mithril'
+import { feedback } from './feedback.js'
 import { stamp } from './pieces.mjs'
 
 const AT = new URL('../compared', location.href.split('#')[0]).href
@@ -25,6 +26,8 @@ const post = (path, params, body) =>
   ask(`${path}?${new URLSearchParams(params)}`, { method: 'POST', body })
 
 let looking = null
+/** How many times the list has been asked for: an older answer that comes late is not taken. */
+let asking = 0
 /** The piece watched, when joe last said what it has of it, and whether it has. */
 let watched = { name: '' }
 
@@ -105,14 +108,23 @@ export const joe = {
     const now = stamp(piece)
     const kept = (joe.wholes[piece.name] ||= {})
     if (kept.stamp !== now) {
-      Object.assign(kept, { stamp: now, record: null })
+      Object.assign(kept, { stamp: now, record: null, problem: '' })
       ask(`/${piece.name}`).then(
         record => kept.stamp === now && ((kept.record = record), m.redraw()),
-        () => kept.stamp === now && (kept.stamp = ''),
+        error => {
+          if (kept.stamp !== now) return
+          // Said, and asked again a little later, not at every redraw.
+          kept.problem = error.message
+          setTimeout(() => kept.stamp === now && (kept.stamp = ''), 10000)
+          m.redraw()
+        },
       )
     }
     return kept.record
   },
+
+  /** What went wrong asking for all of a piece, if anything did. */
+  wholeProblem: piece => joe.wholes[piece.name]?.problem || '',
 
   /**
    * Look at what joe has, and go on looking: often while it listens, and now
@@ -122,9 +134,13 @@ export const joe = {
   async look() {
     clearTimeout(looking)
     if (!document.hidden || !joe.pieces) {
+      const mine = ++asking
       try {
-        Object.assign(joe, await ask(''), { problem: '' })
+        const said = await ask('')
+        if (mine !== asking) return
+        Object.assign(joe, said, { problem: '' })
       } catch (error) {
+        if (mine !== asking) return
         joe.problem = error.message
         joe.pieces ||= []
       }
@@ -137,8 +153,15 @@ export const joe = {
   /** Make a piece of a draft, and have joe listen to it; its name. */
   async add({ title, recording, score, players, seconds }) {
     const { name } = await post('', { title, file: recording.name }, recording)
-    if (score) await joe.give(name, score)
-    await joe.run(name, { players, seconds })
+    try {
+      if (score) await joe.give(name, score)
+      await joe.run(name, { players, seconds })
+    } catch (error) {
+      // A piece joe was not asked to listen to is taken away again, so the
+      // draft, given again, is one piece and not two.
+      await ask(`/${name}`, { method: 'DELETE' }).catch(() => {})
+      throw error
+    }
     return name
   },
 
@@ -153,6 +176,8 @@ export const joe = {
 
   async remove(name) {
     await ask(`/${name}`, { method: 'DELETE' })
+    // joe may give its name to the next piece of the same title.
+    feedback.forget(name)
     await joe.look()
   },
 }

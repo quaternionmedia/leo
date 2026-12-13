@@ -169,7 +169,11 @@ const Listen = {
         },
         on ? '❚❚' : '▶',
       ),
-      m('div', [m('h3', title), m('p', under)]),
+      m('div', [
+        m('h3', title),
+        m('p', under),
+        sound.which === which && sound.problem && m('p.problem', { role: 'status' }, sound.problem),
+      ]),
       also,
     ])
   },
@@ -505,6 +509,10 @@ const Said = {
           'The score does not look to be of this recording, so what is right and wrong means little.',
         ),
       )
+    const unasked = joe.wholeProblem(piece)
+    // Said over the page already when joe is not answering at all.
+    if (unasked && !joe.problem)
+      said.push(m('p.problem', { role: 'status' }, `joe did not say all of this piece: ${unasked}`))
     return said
   },
 }

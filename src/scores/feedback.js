@@ -10,16 +10,26 @@ try {
   // None is kept.
 }
 
+function keep() {
+  try {
+    localStorage.setItem(KEPT, JSON.stringify(given))
+  } catch {
+    // It is kept until the page is closed, then.
+  }
+}
+
 export const feedback = {
   of: name => given[name] || { verdict: '', note: '' },
 
   give(name, change) {
     given[name] = { ...feedback.of(name), ...change }
-    try {
-      localStorage.setItem(KEPT, JSON.stringify(given))
-    } catch {
-      // It is kept until the page is closed, then.
-    }
+    keep()
+  },
+
+  /** A piece removed takes what was thought of it with it. */
+  forget(name) {
+    delete given[name]
+    keep()
   },
 
   /** All of it, to send to whoever is working on the music. */
