@@ -64,10 +64,14 @@ hears each kind of music, and where it is weak, is in its
 
 ### Transcribe your own recordings
 
-Everything after starting the two servers is done on the page, by hand.
+Getting joe and Leo running takes a terminal, the window that commands are typed into:
+PowerShell on Windows, Terminal on a Mac. Step 1 is done once, and steps 2 and 3 each
+time you sit down to work; someone used to a terminal can do them for you. Everything
+after that is done on the page, by hand.
 
 1. **Get both.** joe needs Python 3.11 and [uv](https://docs.astral.sh/uv/), Leo needs
-   Node.js 20.19 or later. In a folder of your own:
+   Node.js 20.19 or later, and [Git](https://git-scm.com/) fetches the two. With those
+   installed, in a folder of your own:
 
    ```powershell
    git clone https://github.com/quaternionmedia/joe.git
@@ -76,61 +80,60 @@ Everything after starting the two servers is done on the page, by hand.
    cd leo; npm i; cd ..
    ```
 
-2. **Start joe**, in its folder, with its library on and this page let in:
+2. **Start joe**, in its folder:
 
    ```powershell
    $env:JOE_ALLOWED_ORIGINS = 'http://localhost:1234'
    uv run joe backend --allow library
    ```
 
-   In a Unix shell, put `NAME=value` before the command instead of `$env:NAME = 'value'`,
-   here and below. joe listens at http://127.0.0.1:8000 until it is stopped. When another
-   program has port 8000, start joe on another port instead, and tell Leo which in the
-   next step:
+   The first line tells joe which page may ask things of it, and the second starts it,
+   with its library of recordings on. On a Mac or Linux the two are one line:
 
-   ```powershell
-   $env:JOE_ALLOWED_ORIGINS = 'http://localhost:1234'
-   $env:JOE_ALLOW_LIBRARY = '1'
-   uv run uvicorn api:app --port 8010
+   ```sh
+   JOE_ALLOWED_ORIGINS=http://localhost:1234 uv run joe backend --allow library
    ```
 
-3. **Start Leo**, in its folder, in a second terminal: `npm run dev`. If joe is not at
-   port 8000, first `$env:LEO_JOE = 'http://127.0.0.1:8010'`, with joe's port. Open
-   http://localhost:1234/scores/, by that name: joe lets in the page it was told of, and
-   `127.0.0.1:1234` is another to it. When port 1234 is taken, Leo says which it took
-   instead, and joe must be told of that one. Both terminals stay open while you work.
+   joe then runs, at http://127.0.0.1:8000, until its terminal is closed.
+
+3. **Start Leo**, in its folder, in a second terminal:
+
+   ```powershell
+   npm run dev
+   ```
+
+   Open http://localhost:1234/scores/ in your browser, at exactly that address. Leave
+   both terminals open while you work: closing one stops its program.
 
 4. **Add pieces.** On **Add**, drop recordings and their scores, or choose them.
-   - A recording is `.wav`, `.mp3`, `.ogg`, `.oga` or `.flac`, up to a gigabyte; one of
+   - A recording is `.wav`, `.mp3`, `.ogg`, `.oga` or `.flac`, up to a gigabyte. One of
      another kind, such as `.m4a`, is first saved as one of these.
-   - A score is MusicXML (`.mxl`, `.musicxml` or `.xml`) or MIDI (`.mid`), not a PDF. It
-     goes with the recording whose file has the same name or, when only one recording
-     has no score, with that one.
+   - A score is not needed. One that is given is MusicXML (`.mxl`, `.musicxml` or `.xml`)
+     or MIDI (`.mid`), not a PDF. It goes with the recording whose file has the same name
+     or, when only one recording has no score, with that one.
    - Each recording is a piece, titled from its file's name, which can be changed.
    - **Listen to** starts at the first minute; choose three, or all of it, up to half an
      hour, for more.
    - **Played by** starts at joe deciding each note's section. Say so for a piano or an
      organ, as joe has no section for a keyboard, and for a piece of one section alone.
 
-   Or, under **From joe's Library**, **Take it** beside a recording on joe's own page,
-   one recorded there or put in its `Data/Audio/`: it is a draft as a file dropped is.
-   One joe's page recorded in the browser, a `.webm`, is read by this browser and given
-   to joe as a `.wav`. joe's page lists the pieces in turn, under its Library's
-   recordings, and plays any it has listened to on its visualiser.
+   A recording joe already has can be used too, one recorded on joe's own page or put in
+   its `Data/Audio/` folder: under **From joe's Library**, press **Take it** beside it,
+   and it joins the list as a file you dropped does, to title and to give a score.
 
-   Then **Have joe listen**.
+   Then press **Have joe listen**.
 
-5. **Watch it listen.** joe listens to one piece at a time, in the order they came (its
-   setting `JOE_PIECES_AT_ONCE` lets it take more), and takes some twenty seconds for each
-   minute of music. The first piece it ever listens to waits a little longer, while joe
-   downloads the instruments it plays its notes on, 135 MB, once; without them the piece says
-   it could not, and is listened to when asked again. Each piece says whether it is waiting
-   its turn or being listened to. The one open says what joe is doing, and draws the notes
-   it has so far as a piano roll that fills in: grey as far as joe has heard, then all of
-   them, coloured by who plays, on the bars joe counts, with a lighter line where it hears
-   a phrase begin and the lightest at a passage. Point at a note to read it. The page shows
-   the piece as soon as it is done. A recording or a score that joe cannot read is said so,
-   on the piece's page.
+5. **Watch it listen.** joe listens to one piece at a time, in the order they came, and
+   takes some twenty seconds for each minute of music. Each piece says whether it is
+   waiting its turn or being listened to. The one open says what joe is doing, and draws
+   the notes it has so far as a piano roll that fills in: grey as far as joe has heard,
+   then all of them, coloured by who plays, on the bars joe counts, with a lighter line
+   where it hears a phrase begin and the lightest at a passage. Point at a note to read
+   it. The page shows the piece as soon as it is done.
+
+   The first piece joe ever listens to waits a little longer, while joe downloads the
+   instruments it plays its notes on: 135 MB, once, for which this computer must be
+   online. A piece that could not be listened to says why on its page.
 
 6. **Listen and read.** Play the recording or joe's transcription: `x` swaps the two in
    mid-bar, the space bar plays and stops, and the arrow keys turn the page. With a
@@ -149,21 +152,55 @@ Everything after starting the two servers is done on the page, by hand.
 8. **Change it.** A piece can be listened to again, played by someone else or for
    longer, given another score, or removed.
 
-What joe makes of each piece is kept in joe's `Data/Pieces/`, a folder to each: the
-`.mid` as `joe.mid` and joe's sheet music as `joe.musicxml`. A piece asked for when joe
-stops is listened to when it starts again.
+#### If something goes wrong
 
-However many pieces there are, the list shows a hundred of each kind, the latest added
-first, and finds any of them by its title or its player; pieces added on another page,
-or by someone else, show up within a quarter of a minute.
+What went wrong is said on the page, in a sentence.
 
-When the page says joe is not answering, joe is not running, or is at another port than
-Leo was told. When it says joe takes no request from a page, joe was not told of the
-address the page is open at, in `JOE_ALLOWED_ORIGINS`.
+- **A piece says it could not be listened to.** Its page says why: a recording or a
+  score that joe cannot read, or instruments it could not download. For the instruments,
+  see that this computer is online, then press **Listen again**.
+- **The page says joe is not answering.** joe is not running: start it, as in step 2. Or
+  it is at another port than Leo was told, as below.
+- **The page says joe takes no request from a page.** The page is open at an address
+  joe was not told of. Open it at http://localhost:1234/scores/, by that name: to joe,
+  `127.0.0.1:1234` is another address.
+- **joe does not start, as another program has port 8000.** Start joe on another port,
+  here 8010:
 
-Only this machine is let through to joe, which asks no one who they are.
+  ```powershell
+  $env:JOE_ALLOWED_ORIGINS = 'http://localhost:1234'
+  $env:JOE_ALLOW_LIBRARY = '1'
+  uv run uvicorn api:app --port 8010
+  ```
 
-[Verovio](https://www.verovio.org/) (LGPL-3.0) engraves the sheet music, in the browser.
+  and tell Leo which, in its terminal, before `npm run dev`:
+
+  ```powershell
+  $env:LEO_JOE = 'http://127.0.0.1:8010'
+  ```
+
+- **Leo says it took another port than 1234.** joe must be told of that one: start joe
+  again with that address as its `JOE_ALLOWED_ORIGINS`, and open the page there.
+
+On a Mac or Linux, put `NAME=value` before a command where these say
+`$env:NAME = 'value'` on the line above it.
+
+#### Good to know
+
+- What joe makes of each piece is kept in joe's `Data/Pieces/`, a folder to each: the
+  `.mid` as `joe.mid` and joe's sheet music as `joe.musicxml`.
+- A piece asked for when joe stops is listened to when it starts again.
+- joe's own page lists the pieces too, under its Library's recordings, and plays any it
+  has listened to on its visualiser.
+- However many pieces there are, the list shows a hundred of each kind, the latest added
+  first, and finds any of them by its title or its player. Pieces added on another page,
+  or by someone else, show up within a quarter of a minute.
+- joe's setting `JOE_PIECES_AT_ONCE` lets it listen to more than one piece at a time.
+- A recording made in the browser on joe's page, a `.webm`, is read by this browser and
+  given to joe as a `.wav`.
+- Other devices on your network can open Leo, but only this computer is let through to
+  joe, which asks no one who they are.
+- [Verovio](https://www.verovio.org/) (LGPL-3.0) engraves the sheet music, in the browser.
 
 ### IMSLP
 
