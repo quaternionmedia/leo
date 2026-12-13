@@ -2,3 +2,5 @@ node_modules
 pdf
 .dev/
 .vscode/
+# What `npm run build` writes; the deploy workflow builds its own.
+dist/
