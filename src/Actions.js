@@ -62,22 +62,43 @@ export const Actions = (state, actions) => ({
       // }
       state.pdf.getPage(pageNumber).then(function (page) {
         console.log('Page loaded')
-        var scale = 1
-        var viewport = page.getViewport({ scale: scale })
-
-        // Prepare canvas using PDF page dimensions
         var canvas = document.getElementById('pdf-canvas')
         var context = canvas.getContext('2d')
-        canvas.height = viewport.height
-        canvas.width = viewport.width
-        // Render PDF page into canvas context
+
+        // Fit the page within the available area, preserving its aspect ratio
+        var maxWidth = window.innerWidth
+        var maxHeight = window.innerHeight
+        var baseViewport = page.getViewport({ scale: 1 })
+        var scale = Math.min(
+          maxWidth / baseViewport.width,
+          maxHeight / baseViewport.height
+        )
+        var viewport = page.getViewport({ scale: scale })
+
+        // Render the page at the fitted size into an offscreen canvas
+        var pageCanvas = document.createElement('canvas')
+        pageCanvas.width = viewport.width
+        pageCanvas.height = viewport.height
+        var pageContext = pageCanvas.getContext('2d')
         var renderContext = {
-          canvasContext: context,
+          canvasContext: pageContext,
           viewport: viewport,
         }
         var renderTask = page.render(renderContext)
         renderTask.promise.then(function () {
           console.log('Page rendered')
+
+          // Draw the page centered on a black background
+          canvas.width = maxWidth
+          canvas.height = maxHeight
+          context.fillStyle = 'black'
+          context.fillRect(0, 0, canvas.width, canvas.height)
+          context.drawImage(
+            pageCanvas,
+            (maxWidth - viewport.width) / 2,
+            (maxHeight - viewport.height) / 2
+          )
+
           // Annotation.showAnnotations(pageNumber)
           state.pdfPage(pageNumber)
           state.pdfLoading(false)
